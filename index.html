@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AnyTime Repair · Workshop</title>
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', -apple-system, system-ui, sans-serif; }
+    body { background: #0f1117; color: #e8edf5; display: flex; justify-content: center; padding: 12px; min-height: 100vh; }
+    .app { max-width: 1440px; width: 100%; background: #181b24; border-radius: 28px; box-shadow: 0 20px 40px rgba(0,0,0,0.7); overflow: hidden; padding: 18px 24px 24px; transition: all 0.2s; }
+    /* header */
+    .header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-bottom: 20px; gap: 12px; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand svg { width: 44px; height: 44px; }
+    .brand-text { line-height: 1.1; }
+    .brand-text span:first-child { font-weight: 700; font-size: 24px; letter-spacing: -0.5px; color: #f5b342; }
+    .brand-text span:last-child { font-weight: 600; font-size: 20px; color: #4fc3f7; display: block; margin-top: -4px; }
+    .header-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .badge { background: #2a2f3f; padding: 4px 14px; border-radius: 40px; font-size: 13px; font-weight: 500; color: #bcc3d4; display: flex; align-items: center; gap: 6px; }
+    .badge.online { background: #1e3a2a; color: #7ee08a; }
+    .badge.offline { background: #3d1e1e; color: #f68b8b; }
+    .lang-btn { background: #2a2f3f; border: none; color: #e0e6f0; padding: 6px 14px; border-radius: 30px; font-weight: 500; font-size: 13px; cursor: pointer; }
+    .lang-btn:hover { background: #3f465a; }
+    .logout-btn { background: #3b2a2a; border: none; color: #f0b3b3; padding: 6px 16px; border-radius: 30px; font-weight: 500; font-size: 13px; cursor: pointer; }
+    .logout-btn:hover { background: #562f2f; }
+    /* tabs */
+    .tabs { display: flex; gap: 4px; margin-bottom: 20px; border-bottom: 1px solid #2e3440; flex-wrap: wrap; }
+    .tab { padding: 10px 22px; border-radius: 30px 30px 0 0; background: transparent; color: #8b95ae; font-weight: 500; border: none; cursor: pointer; font-size: 14px; transition: 0.15s; }
+    .tab:hover { background: #262c3a; color: #d0d9ec; }
+    .tab.active { background: #2a3142; color: #ffffff; box-shadow: inset 0 -2px 0 #4fc3f7; }
+    /* panels */
+    .panel { display: none; margin-top: 6px; }
+    .panel.active { display: block; }
+    /* cards */
+    .card { background: #20242f; border-radius: 18px; padding: 18px 20px; margin-bottom: 18px; border: 1px solid #2e3442; }
+    .card-title { font-size: 15px; font-weight: 600; color: #bcc6de; margin-bottom: 12px; letter-spacing: 0.3px; }
+    .row { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: center; }
+    .col { flex: 1 0 180px; }
+    label { display: block; font-size: 12px; font-weight: 500; color: #8d99b3; margin-bottom: 3px; letter-spacing: 0.2px; }
+    input, select { background: #131722; border: 1px solid #323b4b; padding: 9px 14px; border-radius: 12px; color: #eef3fc; width: 100%; font-size: 14px; outline: none; transition: 0.15s; }
+    input:focus, select:focus { border-color: #4fc3f7; box-shadow: 0 0 0 3px rgba(79,195,247,0.2); }
+    .input-sm { max-width: 160px; }
+    .btn { border: none; padding: 9px 18px; border-radius: 40px; font-weight: 500; font-size: 13px; background: #2f374a; color: #dbe1ef; cursor: pointer; transition: 0.15s; display: inline-flex; align-items: center; gap: 6px; }
+    .btn-primary { background: #1f6f8b; color: white; }
+    .btn-primary:hover { background: #2a8aab; }
+    .btn-success { background: #1f7a4a; color: white; }
+    .btn-success:hover { background: #2a9e5e; }
+    .btn-danger { background: #7a2e2e; color: white; }
+    .btn-danger:hover { background: #a13a3a; }
+    .btn-warning { background: #8a6a1f; color: white; }
+    .btn-warning:hover { background: #b0892a; }
+    .btn-outline { background: transparent; border: 1px solid #3f485e; }
+    .btn-outline:hover { background: #2e3547; }
+    .btn-sm { padding: 6px 14px; font-size: 12px; }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+    .tree-wrap { overflow-x: auto; margin-top: 10px; border-radius: 14px; border: 1px solid #2a3040; background: #171c28; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th { background: #1e2433; color: #b3c0d9; font-weight: 500; padding: 12px 12px; text-align: left; border-bottom: 1px solid #2b3245; }
+    td { padding: 10px 12px; border-bottom: 1px solid #262d3d; color: #d0d8ea; }
+    tr:hover td { background: #1e2537; }
+    .badge-status { background: #2d3346; padding: 2px 12px; border-radius: 40px; font-size: 11px; font-weight: 500; color: #aab7d0; }
+    .badge-status.open { background: #1f4a3a; color: #84d6a8; }
+    .badge-status.completed { background: #1f3f5a; color: #7fc2f0; }
+    .badge-status.in_progress { background: #6a5a1f; color: #efd68a; }
+    .badge-status.cancelled { background: #4a2a2a; color: #eb9a9a; }
+    .low-stock { background: #3d1e1e; color: #f6a5a5; }
+    .flex { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .mt-2 { margin-top: 12px; }
+    .mb-1 { margin-bottom: 6px; }
+    .text-muted { color: #8691ad; font-size: 13px; }
+    .text-right { text-align: right; }
+    .bill-box { background: #131a24; padding: 14px 18px; border-radius: 14px; border-left: 3px solid #4fc3f7; }
+    .summary-box { background: #1a212e; border-radius: 14px; padding: 16px 20px; margin-top: 12px; }
+    .summary-box div { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #2a3142; }
+    .summary-box div:last-child { border-bottom: none; font-weight: 700; font-size: 18px; color: #f5b342; }
+    .developer { margin-top: 18px; font-size: 11px; color: #5f6b84; text-align: center; border-top: 1px solid #272e3e; padding-top: 18px; }
+    /* responsive */
+    @media (max-width: 720px) { .app { padding: 12px; } .col { flex: 1 0 100%; } .input-sm { max-width: 100%; } .row { gap: 8px; } }
+    @media (max-width: 480px) { .brand-text span:first-child { font-size: 20px; } .brand-text span:last-child { font-size: 16px; } .tab { padding: 8px 14px; font-size: 12px; } }
+  </style>
+</head>
+<body>
+<div class="app" id="app">
+  <!-- header -->
+  <div class="header">
+    <div class="brand">
+      <svg viewBox="0 0 100 100" width="44" height="44"><rect x="10" y="30" width="80" height="40" rx="10" fill="#1f6f8b" /><circle cx="30" cy="70" r="12" fill="#0b121c" stroke="#4fc3f7" stroke-width="2"/><circle cx="70" cy="70" r="12" fill="#0b121c" stroke="#4fc3f7" stroke-width="2"/><path d="M20 20 L80 80" stroke="#f5b342" stroke-width="6" stroke-linecap="round"/><circle cx="20" cy="20" r="8" fill="#f5b342"/><circle cx="80" cy="80" r="8" fill="#f5b342"/></svg>
+      <div class="brand-text"><span>ANYTIME</span><span>REPAIR</span></div>
+    </div>
+    <div class="header-actions">
+      <span class="badge" id="syncStatus">💻 Local</span>
+      <button class="lang-btn" id="langToggle">🇪🇸 Español</button>
+      <button class="logout-btn" id="logoutBtn">✕ Logout</button>
+    </div>
+  </div>
+  <!-- tabs -->
+  <div class="tabs" id="tabContainer">
+    <button class="tab active" data-tab="workorders">📋 Work Orders</button>
+    <button class="tab" data-tab="inventory">📦 Inventory</button>
+    <button class="tab" data-tab="invoices">🧾 Invoices</button>
+    <button class="tab" data-tab="dashboard">📊 Dashboard</button>
+  </div>
+
+  <!-- ==================== WORK ORDERS ==================== -->
+  <div id="panel-workorders" class="panel active">
+    <div class="card">
+      <div class="row">
+        <div class="col"><label>Order #</label><input id="woOrderNo" readonly></div>
+        <div class="col"><label>Date</label><input id="woDate" type="date"></div>
+        <div class="col"><label>Customer</label><input id="woCustomer" placeholder="Customer name"></div>
+        <div class="col"><label>Company</label><input id="woCompany" placeholder="Company"></div>
+      </div>
+      <div class="row">
+        <div class="col"><label>Phone</label><input id="woPhone" placeholder="Phone"></div>
+        <div class="col"><label>Driver</label><input id="woDriver" placeholder="Driver"></div>
+        <div class="col"><label>Truck #</label><input id="woTruck" placeholder="Truck"></div>
+        <div class="col"><label>VIN (4 digits or AB1234)</label><input id="woVin" placeholder="VIN" maxlength="6"></div>
+      </div>
+      <div class="row">
+        <div class="col"><label>Amount Paid</label><input id="woPaid" value="0"></div>
+        <div class="col"><label>Status</label>
+          <select id="woStatus"><option value="open">Open</option><option value="in_progress">In Progress</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option></select>
+        </div>
+        <div class="col" style="flex:2"></div>
+      </div>
+    </div>
+    <!-- items -->
+    <div class="card">
+      <div class="card-title">Items</div>
+      <div class="row">
+        <div class="col"><label>Description</label><input id="woItemDesc" placeholder="Description"></div>
+        <div class="col"><label>Part #</label><input id="woItemPart" list="partList" placeholder="Part #"></div>
+        <datalist id="partList"></datalist>
+        <div class="col"><label>Qty</label><input id="woItemQty" value="1"></div>
+        <div class="col"><label>Hours</label><input id="woItemHours" value="0"></div>
+        <div class="col"><label>Rate</label><input id="woItemRate" value="0"></div>
+        <div class="col"><label>Mechanic</label><input id="woItemMechanic" placeholder="Mechanic"></div>
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-success" id="addWoItem">➕ Add Item</button>
+        <button class="btn btn-primary" id="saveWo">💾 Save Order</button>
+        <button class="btn btn-warning" id="updateWo">🔄 Update Order</button>
+        <button class="btn btn-outline" id="printWoPdf">🖨️ Print PDF</button>
+        <button class="btn btn-outline" id="clearWo">🗑️ Clear</button>
+        <button class="btn btn-danger" id="deleteWo">✖ Delete</button>
+      </div>
+      <div class="tree-wrap"><table id="woItemTable"><thead><tr><th>Description</th><th>Part</th><th>Qty</th><th>Hours</th><th>Rate</th><th>Amount</th><th>Mechanic</th></tr></thead><tbody id="woItemBody"></tbody></table></div>
+    </div>
+    <!-- work order list -->
+    <div class="card">
+      <div class="row"><div class="col"><label>Search</label><input id="woSearch" placeholder="Search..."></div><div class="col"><button class="btn btn-outline btn-sm" id="woSearchBtn">🔍 Search</button><button class="btn btn-outline btn-sm" id="woClearSearch">✕ Clear</button></div></div>
+      <div class="tree-wrap"><table><thead><tr><th>ID</th><th>Order #</th><th>Date</th><th>Customer</th><th>Truck</th><th>VIN</th><th>Total</th><th>Status</th></tr></thead><tbody id="woListBody"></tbody></table></div>
+    </div>
+  </div>
+
+  <!-- ==================== INVENTORY ==================== -->
+  <div id="panel-inventory" class="panel">
+    <div class="card">
+      <div class="row">
+        <div class="col"><label>Part #</label><input id="invPart" placeholder="Part number"></div>
+        <div class="col"><label>Description</label><input id="invDesc" placeholder="Description"></div>
+        <div class="col"><label>Engine Type</label>
+          <select id="invEngine"><option>Freightliner</option><option>Volvo</option><option>Cummins</option><option>Paccar</option><option>Other</option></select>
+        </div>
+        <div class="col"><label>Barcode</label><input id="invBarcode" placeholder="Barcode"></div>
+      </div>
+      <div class="row">
+        <div class="col"><label>Stock</label><input id="invStock" value="0"></div>
+        <div class="col"><label>Reorder Point</label><input id="invReorder" value="5"></div>
+        <div class="col"><label>Rate ($)</label><input id="invRate" value="0"></div>
+        <div class="col"><label>Remark</label><input id="invRemark" placeholder="Remark"></div>
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-success" id="savePart">➕ Add</button>
+        <button class="btn btn-primary" id="updatePart">🔄 Update</button>
+        <button class="btn btn-danger" id="deletePart">✖ Delete</button>
+        <button class="btn btn-outline" id="clearInv">🗑️ Clear</button>
+        <button class="btn btn-warning" id="addStockBtn">📦 Add Stock</button>
+        <button class="btn btn-outline" id="lowStockBtn">⚠ Low Stock</button>
+      </div>
+      <div class="tree-wrap"><table><thead><tr><th>Part #</th><th>Description</th><th>Engine</th><th>Barcode</th><th>Stock</th><th>Reorder</th><th>Rate</th><th>Remark</th></tr></thead><tbody id="invBody"></tbody></table></div>
+    </div>
+  </div>
+
+  <!-- ==================== INVOICES ==================== -->
+  <div id="panel-invoices" class="panel">
+    <div class="card">
+      <div class="row">
+        <div class="col"><label>Invoice #</label><input id="invNo" readonly></div>
+        <div class="col"><label>Date</label><input id="invDate" type="date"></div>
+        <div class="col"><label>Customer</label><input id="invCustomer" placeholder="Customer"></div>
+        <div class="col"><label>Truck</label><input id="invTruck" placeholder="Truck"></div>
+      </div>
+      <div class="row">
+        <div class="col"><label>VIN</label><input id="invVin" placeholder="VIN" maxlength="6"></div>
+        <div class="col"><label>Work Order ID</label><input id="invWoId" placeholder="WO ID"></div>
+        <div class="col"><label>Tax Rate %</label><input id="invTaxRate" value="7.30"></div>
+        <div class="col"><label>Amount Paid</label><input id="invPaid" value="0"></div>
+      </div>
+      <div class="btn-group"><button class="btn btn-outline" id="loadFromWo">📂 Load from WO</button></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Invoice Items</div>
+      <div class="row">
+        <div class="col"><label>Description</label><input id="invItemDesc" placeholder="Description"></div>
+        <div class="col"><label>Part #</label><input id="invItemPart" list="partList2" placeholder="Part #"><datalist id="partList2"></datalist></div>
+        <div class="col"><label>Qty</label><input id="invItemQty" value="1"></div>
+        <div class="col"><label>Hours</label><input id="invItemHours" value="0"></div>
+        <div class="col"><label>Rate</label><input id="invItemRate" value="0"></div>
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-success" id="addInvItem">➕ Add Item</button>
+        <button class="btn btn-primary" id="saveInvoice">💾 Save Invoice</button>
+        <button class="btn btn-outline" id="printInvPdf">🖨️ Print PDF</button>
+        <button class="btn btn-outline" id="clearInvForm">🗑️ Clear</button>
+      </div>
+      <div class="tree-wrap"><table><thead><tr><th>Description</th><th>Part</th><th>Qty</th><th>Hours</th><th>Rate</th><th>Amount</th></tr></thead><tbody id="invItemBody"></tbody></table></div>
+    </div>
+    <div class="card">
+      <div class="row"><div class="col"><label>Search</label><input id="invSearch" placeholder="Search..."></div><div class="col"><button class="btn btn-outline btn-sm" id="invSearchBtn">🔍 Search</button><button class="btn btn-outline btn-sm" id="invClearSearch">✕ Clear</button></div></div>
+      <div class="tree-wrap"><table><thead><tr><th>ID</th><th>Invoice #</th><th>Date</th><th>Customer</th><th>Truck</th><th>VIN</th><th>Total</th></tr></thead><tbody id="invListBody"></tbody></table></div>
+    </div>
+  </div>
+
+  <!-- ==================== DASHBOARD ==================== -->
+  <div id="panel-dashboard" class="panel">
+    <div class="card">
+      <div class="card-title">📊 Overview</div>
+      <div id="dashboardStats" class="row" style="gap:20px; justify-content:space-around; padding:8px 0;">
+        <div><span class="text-muted">Work Orders</span><br><strong id="statWo">0</strong></div>
+        <div><span class="text-muted">Invoices</span><br><strong id="statInv">0</strong></div>
+        <div><span class="text-muted">Parts</span><br><strong id="statParts">0</strong></div>
+        <div><span class="text-muted">Low Stock</span><br><strong id="statLow" style="color:#f68b8b;">0</strong></div>
+      </div>
+      <div id="lowStockAlert" class="mt-2" style="background:#1f2a2a; padding:8px 14px; border-radius:40px; color:#b0d9b0; font-size:13px;">✅ All stock levels healthy</div>
+    </div>
+    <div class="card"><div class="card-title">📈 Inventory levels (top 8)</div><div id="chartContainer" style="height:200px; background:#131a24; border-radius:16px; padding:12px; overflow:hidden;"><canvas id="stockChart" width="600" height="160"></canvas></div></div>
+    <div class="developer">Developed by Eri Queen Enterprise · Eng.Temesghen Tsegay · eriqueennews@gmail.com · +251945473168</div>
+  </div>
+
+  <!-- hidden firebase config -->
+  <div id="firebaseConfig" style="display:none;">{"apiKey":"AIzaSyCbW3X-xXxXxXxXxXxXxXxXxXxXxXxXxXx","authDomain":"workshoprepair-b226b.firebaseapp.com","databaseURL":"https://workshoprepair-b226b-default-rtdb.firebaseio.com","projectId":"workshoprepair-b226b","storageBucket":"workshoprepair-b226b.firebasestorage.app","messagingSenderId":"1234567890","appId":"1:1234567890:web:abcdef123456"}</div>
+</div>
+<script>
+  (function(){
+    "use strict";
+
+    // ---------- TRANSLATIONS ----------
+    const LANG = {
+      en: {
+        appTitle:'AnyTime Repair',
+        workorders:'Work Orders', inventory:'Inventory', invoices:'Invoices', dashboard:'Dashboard',
+        orderNo:'Order #', date:'Date', customer:'Customer', company:'Company', phone:'Phone', driver:'Driver',
+        truck:'Truck #', vin:'VIN', amountPaid:'Amount Paid', status:'Status', description:'Description',
+        partNo:'Part #', qty:'Qty', hours:'Hours', rate:'Rate', mechanic:'Mechanic', amount:'Amount',
+        partNumber:'Part Number', engineType:'Engine Type', barcode:'Barcode', stock:'Stock',
+        reorderPoint:'Reorder Point', remark:'Remark', taxRate:'Tax Rate %', invoiceNo:'Invoice #',
+        customerName:'Customer Name', workOrderId:'Work Order ID', paid:'Paid', save:'Save',
+        update:'Update', delete:'Delete', clear:'Clear', add:'Add', search:'Search', printPDF:'Print PDF',
+        addItem:'Add Item', saveOrder:'Save Order', updateOrder:'Update Order', clearForm:'Clear',
+        loadFromWO:'Load from WO', addStock:'Add Stock', lowStock:'Low Stock', allHealthy:'✅ All stock levels healthy',
+        subtotal:'Subtotal', tax:'Tax', total:'Total', amountDue:'Amount Due', thankYou:'Thank you for choosing AnyTime Repair!',
+        developed:'Developed by', engineer:'Engineer', loginFailed:'Invalid username or password.',
+        customerRequired:'Customer name is required.', vinRequired:'VIN must be 4 digits or 2 letters+4 digits.',
+        itemsRequired:'Add at least one item.', itemAdded:'Item Added', numericRequired:'Qty, hours, rate must be numeric.',
+        saveSuccess:'Saved successfully!', updateSuccess:'Updated successfully!', deleteSuccess:'Deleted successfully!',
+        confirmDelete:'Delete this item?', permissionDenied:'Permission Denied'
+      },
+      es: {
+        appTitle:'AnyTime Repair', workorders:'Órdenes de Trabajo', inventory:'Inventario', invoices:'Facturas', dashboard:'Panel',
+        orderNo:'Orden #', date:'Fecha', customer:'Cliente', company:'Empresa', phone:'Teléfono', driver:'Conductor',
+        truck:'Camión #', vin:'VIN', amountPaid:'Monto Pagado', status:'Estado', description:'Descripción',
+        partNo:'Pieza #', qty:'Cantidad', hours:'Horas', rate:'Tarifa', mechanic:'Mecánico', amount:'Monto',
+        partNumber:'Número de Pieza', engineType:'Tipo de Motor', barcode:'Código', stock:'Inventario',
+        reorderPoint:'Punto Reorden', remark:'Observación', taxRate:'Tasa Impuesto %', invoiceNo:'Factura #',
+        customerName:'Nombre Cliente', workOrderId:'ID OT', paid:'Pagado', save:'Guardar',
+        update:'Actualizar', delete:'Eliminar', clear:'Limpiar', add:'Agregar', search:'Buscar', printPDF:'Imprimir PDF',
+        addItem:'Agregar Ítem', saveOrder:'Guardar Orden', updateOrder:'Actualizar Orden', clearForm:'Limpiar',
+        loadFromWO:'Cargar de OT', addStock:'Agregar Stock', lowStock:'Stock Bajo', allHealthy:'✅ Todos los niveles saludables',
+        subtotal:'Subtotal', tax:'Impuesto', total:'Total', amountDue:'Monto Adeudado', thankYou:'¡Gracias por elegir AnyTime Repair!',
+        developed:'Desarrollado por', engineer:'Ingeniero', loginFailed:'Usuario o contraseña inválidos.',
+        customerRequired:'Nombre del cliente requerido.', vinRequired:'VIN: 4 dígitos o 2 letras+4 dígitos.',
+        itemsRequired:'Agregue al menos un ítem.', itemAdded:'Ítem Agregado', numericRequired:'Cantidad, horas, tarifa deben ser numéricos.',
+        saveSuccess:'¡Guardado!', updateSuccess:'¡Actualizado!', deleteSuccess:'¡Eliminado!',
+        confirmDelete:'¿Eliminar este ítem?', permissionDenied:'Permiso Denegado'
+      }
+    };
+
+    // ---------- STATE ----------
+    let currentLang = 'en';
+    const firebaseConfig = JSON.parse(document.getElementById('firebaseConfig').textContent);
+    let firebaseApp = null, db = null, firebaseConnected = false;
+    let currentUser = 'admin', currentRole = 'admin';
+    let woItems = [], invoiceItems = [];
+    let activeWoId = null, activeInvoiceId = null;
+    let partsList = [];
+
+    // DOM refs
+    const $ = id => document.getElementById(id);
+    const woOrderNo = $('woOrderNo'), woDate = $('woDate'), woCustomer = $('woCustomer'), woCompany = $('woCompany');
+    const woPhone = $('woPhone'), woDriver = $('woDriver'), woTruck = $('woTruck'), woVin = $('woVin'), woPaid = $('woPaid');
+    const woStatus = $('woStatus'), woItemDesc = $('woItemDesc'), woItemPart = $('woItemPart'), woItemQty = $('woItemQty');
+    const woItemHours = $('woItemHours'), woItemRate = $('woItemRate'), woItemMechanic = $('woItemMechanic');
+    const woItemBody = $('woItemBody'), woListBody = $('woListBody'), woSearch = $('woSearch');
+    const invPart = $('invPart'), invDesc = $('invDesc'), invEngine = $('invEngine'), invBarcode = $('invBarcode');
+    const invStock = $('invStock'), invReorder = $('invReorder'), invRate = $('invRate'), invRemark = $('invRemark');
+    const invBody = $('invBody');
+    const invNo = $('invNo'), invDate = $('invDate'), invCustomer = $('invCustomer'), invTruck = $('invTruck');
+    const invVin = $('invVin'), invWoId = $('invWoId'), invTaxRate = $('invTaxRate'), invPaid = $('invPaid');
+    const invItemDesc = $('invItemDesc'), invItemPart = $('invItemPart'), invItemQty = $('invItemQty');
+    const invItemHours = $('invItemHours'), invItemRate = $('invItemRate'), invItemBody = $('invItemBody');
+    const invListBody = $('invListBody'), invSearch = $('invSearch');
+    const partList = $('partList'), partList2 = $('partList2');
+    const syncStatus = $('syncStatus'), lowStockAlert = $('lowStockAlert');
+    const statWo = $('statWo'), statInv = $('statInv'), statParts = $('statParts'), statLow = $('statLow');
+
+    // ---------- UTILITY ----------
+    function _t(key) { return LANG[currentLang][key] || key; }
+
+    function _nextOrderNo() { return 'WO-' + String(Date.now()).slice(-6); }
+    function _nextInvoiceNo() { return 'INV-' + String(Date.now()).slice(-6); }
+    function _today() { return new Date().toISOString().slice(0,10); }
+
+    function _validVin(v) { v = v.toUpperCase().replace(/\s/g,''); return (v.length===4 && /^\d{4}$/.test(v)) || /^[A-Z]{2}\d{4}$/.test(v); }
+
+    function _formatCurrency(v) { return '$' + Number(v).toFixed(2); }
+
+    function _showMsg(msg, type='info') { alert(msg); } // simple
+
+    // ---------- DATABASE (localStorage + Firebase) ----------
+    function _dbGet(store) {
+      try { return JSON.parse(localStorage.getItem(store)) || []; } catch { return []; }
+    }
+    function _dbSet(store, data) { localStorage.setItem(store, JSON.stringify(data)); }
+
+    // generate ID
+    function _genId() { return Date.now().toString(36) + Math.random().toString(36).slice(2,5); }
+
+    // ---------- INIT FIREBASE ----------
+    function initFirebase() {
+      try {
+        firebaseApp = firebase.initializeApp(firebaseConfig);
+        db = firebase.database();
+        firebaseConnected = true;
+        syncStatus.textContent = '🌐 Online';
+        syncStatus.className = 'badge online';
+        // pull remote data once
+        db.ref('workorders').once('value').then(snap => {
+          if (snap.exists()) {
+            const data = snap.val();
+            const local = _dbGet('workorders');
+            const merged = local.filter(l => !data[l.id]);
+            for (let key in data) {
+              const item = data[key];
+              if (item && item.id) {
+                const exist = local.find(l => l.id === item.id);
+                if (!exist) merged.push(item);
+              }
+            }
+            _dbSet('workorders', merged);
+          }
+          refreshAll();
+        }).catch(()=>{});
+        db.ref('inventory').once('value').then(snap => {
+          if (snap.exists()) {
+            const data = snap.val();
+            const local = _dbGet('inventory');
+            const merged = local.filter(l => !data[l.id]);
+            for (let key in data) {
+              const item = data[key];
+              if (item && item.id) {
+                const exist = local.find(l => l.id === item.id);
+                if (!exist) merged.push(item);
+              }
+            }
+            _dbSet('inventory', merged);
+          }
+          refreshAll();
+        }).catch(()=>{});
+        db.ref('invoices').once('value').then(snap => {
+          if (snap.exists()) {
+            const data = snap.val();
+            const local = _dbGet('invoices');
+            const merged = local.filter(l => !data[l.id]);
+            for (let key in data) {
+              const item = data[key];
+              if (item && item.id) {
+                const exist = local.find(l => l.id === item.id);
+                if (!exist) merged.push(item);
+              }
+            }
+            _dbSet('invoices', merged);
+          }
+          refreshAll();
+        }).catch(()=>{});
+      } catch(e) {
+        firebaseConnected = false;
+        syncStatus.textContent = '💻 Local';
+        syncStatus.className = 'badge offline';
+      }
+    }
+
+    function syncToFirebase(store, data) {
+      if (!firebaseConnected || !db) return;
+      try {
+        const ref = db.ref(store);
+        data.forEach(item => {
+          if (item.id) ref.child(item.id).set(item);
+        });
+      } catch(e){}
+    }
+
+    // ---------- CRUD HELPERS ----------
+    function getWorkorders() { return _dbGet('workorders'); }
+    function setWorkorders(data) { _dbSet('workorders', data); syncToFirebase('workorders', data); }
+    function getInventory() { return _dbGet('inventory'); }
+    function setInventory(data) { _dbSet('inventory', data); syncToFirebase('inventory', data); }
+    function getInvoices() { return _dbGet('invoices'); }
+    function setInvoices(data) { _dbSet('invoices', data); syncToFirebase('invoices', data); }
+
+    // ---------- RENDER ----------
+    function renderPartList() {
+      const inv = getInventory();
+      partsList = inv.map(p => p.partNumber);
+      const opts = partsList.map(p => `<option value="${p}">`);
+      partList.innerHTML = opts.join('');
+      partList2.innerHTML = opts.join('');
+    }
+
+    function renderInventory() {
+      const inv = getInventory();
+      invBody.innerHTML = '';
+      inv.forEach(p => {
+        const tr = document.createElement('tr');
+        const low = p.stock <= p.reorderPoint ? 'low-stock' : '';
+        tr.innerHTML = `<td>${p.partNumber}</td><td>${p.description}</td><td>${p.engineType||''}</td><td>${p.barcode||''}</td><td class="${low}">${p.stock}</td><td>${p.reorderPoint}</td><td>${p.rate}</td><td>${p.remark||''}</td>`;
+        invBody.appendChild(tr);
+      });
+      statParts.textContent = inv.length;
+      const lowCount = inv.filter(p => p.stock <= p.reorderPoint).length;
+      statLow.textContent = lowCount;
+      if (lowCount) {
+        lowStockAlert.textContent = `⚠ ${lowCount} item(s) need reordering!`;
+        lowStockAlert.style.color = '#f68b8b';
+      } else {
+        lowStockAlert.textContent = _t('allHealthy');
+        lowStockAlert.style.color = '#b0d9b0';
+      }
+      renderPartList();
+      drawChart();
+    }
+
+    function renderWorkorders() {
+      const wos = getWorkorders();
+      woListBody.innerHTML = '';
+      wos.sort((a,b)=> (b.id||'').localeCompare(a.id||''));
+      wos.forEach(wo => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${wo.id}</td><td>${wo.orderNo||''}</td><td>${wo.date||''}</td><td>${wo.customer||''}</td><td>${wo.truck||''}</td><td>${wo.vin||''}</td><td>${_formatCurrency(wo.total||0)}</td><td><span class="badge-status ${wo.status||'open'}">${wo.status||'open'}</span></td>`;
+        woListBody.appendChild(tr);
+      });
+      statWo.textContent = wos.length;
+    }
+
+    function renderInvoices() {
+      const invs = getInvoices();
+      invListBody.innerHTML = '';
+      invs.sort((a,b)=> (b.id||'').localeCompare(a.id||''));
+      invs.forEach(inv => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${inv.id}</td><td>${inv.invoiceNo||''}</td><td>${inv.date||''}</td><td>${inv.customer||''}</td><td>${inv.truck||''}</td><td>${inv.vin||''}</td><td>${_formatCurrency(inv.total||0)}</td>`;
+        invListBody.appendChild(tr);
+      });
+      statInv.textContent = invs.length;
+    }
+
+    function drawChart() {
+      const inv = getInventory();
+      const sorted = inv.slice(0,8);
+      const canvas = document.getElementById('stockChart');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width, h = canvas.height;
+      ctx.clearRect(0,0,w,h);
+      if (!sorted.length) { ctx.fillStyle = '#5f6b84'; ctx.fillText('No data', w/2-30, h/2); return; }
+      const max = Math.max(1, ...sorted.map(p=>p.stock));
+      const barWidth = Math.min(40, (w-20)/sorted.length - 6);
+      ctx.font = '10px Inter, sans-serif';
+      sorted.forEach((p,i) => {
+        const x = 10 + i*(barWidth+8);
+        const barH = (p.stock/max)*(h-30);
+        const y = h-10-barH;
+        ctx.fillStyle = p.stock <= p.reorderPoint ? '#c44f4f' : '#3f8a7a';
+        ctx.fillRect(x, y, barWidth, barH);
+        ctx.fillStyle = '#bcc6de';
+        ctx.textAlign = 'center';
+        ctx.fillText(p.partNumber.slice(0,6), x+barWidth/2, h-2);
+        ctx.fillStyle = '#d0d8ea';
+        ctx.fillText(p.stock, x+barWidth/2, y-4);
+      });
+    }
+
+    function refreshAll() {
+      renderInventory();
+      renderWorkorders();
+      renderInvoices();
+      renderPartList();
+    }
+
+    // ---------- WORK ORDER ITEMS ----------
+    function addWoItem() {
+      const desc = woItemDesc.value.trim();
+      const part = woItemPart.value.trim();
+      const qty = parseFloat(woItemQty.value) || 1;
+      const hours = parseFloat(woItemHours.value) || 0;
+      const rate = parseFloat(woItemRate.value) || 0;
+      if (!desc) { alert(_t('itemAdded') + ' - ' + _t('description') + ' required'); return; }
+      if (isNaN(qty) || isNaN(hours) || isNaN(rate)) { alert(_t('numericRequired')); return; }
+      const amount = (qty * rate) + (hours * rate);
+      woItems.push({ desc, part, qty, hours, rate, amount, mechanic: woItemMechanic.value.trim() });
+      renderWoItems();
+      woItemDesc.value = ''; woItemPart.value = ''; woItemQty.value = '1'; woItemHours.value = '0'; woItemRate.value = '0'; woItemMechanic.value = '';
+    }
+
+    function renderWoItems() {
+      woItemBody.innerHTML = '';
+      woItems.forEach(item => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${item.desc}</td><td>${item.part||''}</td><td>${item.qty}</td><td>${item.hours||0}</td><td>${item.rate}</td><td>${_formatCurrency(item.amount)}</td><td>${item.mechanic||''}</td>`;
+        woItemBody.appendChild(tr);
+      });
+    }
+
+    // ---------- SAVE WORKORDER ----------
+    function saveWorkorder() {
+      const customer = woCustomer.value.trim();
+      if (!customer) { alert(_t('customerRequired')); return; }
+      const vin = woVin.value.trim().toUpperCase();
+      if (!_validVin(vin)) { alert(_t('vinRequired')); return; }
+      if (!woItems.length) { alert(_t('itemsRequired')); return; }
+
+      const subtotal = woItems.reduce((s,i) => s + i.amount, 0);
+      const total = subtotal;
+      const paid = parseFloat(woPaid.value) || 0;
+      const balance = total - paid;
+      const orderNo = woOrderNo.value || _nextOrderNo();
+
+      const wo = {
+        id: _genId(),
+        orderNo,
+        date: woDate.value || _today(),
+        customer,
+        company: woCompany.value.trim(),
+        phone: woPhone.value.trim(),
+        driver: woDriver.value.trim(),
+        truck: woTruck.value.trim(),
+        vin,
+        paid,
+        status: woStatus.value,
+        subtotal, total, balance,
+        items: woItems.map(i => ({...i})),
+        createdBy: currentUser,
+        createdAt: new Date().toISOString()
+      };
+
+      const wos = getWorkorders();
+      wos.push(wo);
+      setWorkorders(wos);
+      alert(_t('saveSuccess'));
+      clearWoForm();
+      refreshAll();
+    }
+
+    function updateWorkorder() {
+      if (!activeWoId) { alert('Select a work order to update.'); return; }
+      const customer = woCustomer.value.trim();
+      if (!customer) { alert(_t('customerRequired')); return; }
+      const vin = woVin.value.trim().toUpperCase();
+      if (!_validVin(vin)) { alert(_t('vinRequired')); return; }
+      if (!woItems.length) { alert(_t('itemsRequired')); return; }
+
+      const subtotal = woItems.reduce((s,i) => s + i.amount, 0);
+      const total = subtotal;
+      const paid = parseFloat(woPaid.value) || 0;
+      const balance = total - paid;
+
+      let wos = getWorkorders();
+      const idx = wos.findIndex(w => w.id === activeWoId);
+      if (idx === -1) { alert('Work order not found'); return; }
+      wos[idx] = { ...wos[idx], customer, company: woCompany.value.trim(), phone: woPhone.value.trim(),
+        driver: woDriver.value.trim(), truck: woTruck.value.trim(), vin, paid, status: woStatus.value,
+        subtotal, total, balance, items: woItems.map(i => ({...i})), date: woDate.value || _today() };
+      setWorkorders(wos);
+      alert(_t('updateSuccess'));
+      clearWoForm();
+      refreshAll();
+    }
+
+    function deleteWorkorder() {
+      if (!activeWoId) { alert('Select a work order to delete.'); return; }
+      if (!confirm(_t('confirmDelete'))) return;
+      let wos = getWorkorders();
+      wos = wos.filter(w => w.id !== activeWoId);
+      setWorkorders(wos);
+      alert(_t('deleteSuccess'));
+      clearWoForm();
+      refreshAll();
+    }
+
+    function clearWoForm() {
+      woOrderNo.value = _nextOrderNo();
+      woDate.value = _today();
+      woCustomer.value = ''; woCompany.value = ''; woPhone.value = ''; woDriver.value = '';
+      woTruck.value = ''; woVin.value = ''; woPaid.value = '0'; woStatus.value = 'open';
+      woItems = []; renderWoItems(); activeWoId = null;
+    }
+
+    function loadSelectedWo(e) {
+      const tr = e.target.closest('tr');
+      if (!tr) return;
+      const id = tr.cells[0]?.textContent;
+      if (!id) return;
+      const wos = getWorkorders();
+      const wo = wos.find(w => w.id === id);
+      if (!wo) return;
+      activeWoId = wo.id;
+      woOrderNo.value = wo.orderNo || '';
+      woDate.value = wo.date || _today();
+      woCustomer.value = wo.customer || '';
+      woCompany.value = wo.company || '';
+      woPhone.value = wo.phone || '';
+      woDriver.value = wo.driver || '';
+      woTruck.value = wo.truck || '';
+      woVin.value = wo.vin || '';
+      woPaid.value = wo.paid || '0';
+      woStatus.value = wo.status || 'open';
+      woItems = (wo.items || []).map(i => ({...i}));
+      renderWoItems();
+    }
+
+    // ---------- INVENTORY CRUD ----------
+    function savePart() {
+      const partNumber = invPart.value.trim();
+      if (!partNumber || !invDesc.value.trim()) { alert('Part number and description required.'); return; }
+      const stock = parseInt(invStock.value) || 0;
+      const reorderPoint = parseInt(invReorder.value) || 5;
+      const rate = parseFloat(invRate.value) || 0;
+      const inv = getInventory();
+      if (inv.find(p => p.partNumber === partNumber)) { alert('Part number already exists.'); return; }
+      inv.push({ id: _genId(), partNumber, description: invDesc.value.trim(), engineType: invEngine.value,
+        barcode: invBarcode.value.trim(), stock, reorderPoint, rate, remark: invRemark.value.trim() });
+      setInventory(inv);
+      alert('Part added.');
+      clearInvForm();
+      refreshAll();
+    }
+
+    function updatePart() {
+      const partNumber = invPart.value.trim();
+      if (!partNumber) { alert('Select a part to update.'); return; }
+      const inv = getInventory();
+      const idx = inv.findIndex(p => p.partNumber === partNumber);
+      if (idx === -1) { alert('Part not found.'); return; }
+      inv[idx] = { ...inv[idx], description: invDesc.value.trim(), engineType: invEngine.value,
+        barcode: invBarcode.value.trim(), stock: parseInt(invStock.value)||0,
+        reorderPoint: parseInt(invReorder.value)||5, rate: parseFloat(invRate.value)||0,
+        remark: invRemark.value.trim() };
+      setInventory(inv);
+      alert('Part updated.');
+      refreshAll();
+    }
+
+    function deletePart() {
+      const partNumber = invPart.value.trim();
+      if (!partNumber) { alert('Select a part to delete.'); return; }
+      if (!confirm('Delete part ' + partNumber + '?')) return;
+      let inv = getInventory();
+      inv = inv.filter(p => p.partNumber !== partNumber);
+      setInventory(inv);
+      clearInvForm();
+      refreshAll();
+    }
+
+    function clearInvForm() {
+      invPart.value = ''; invDesc.value = ''; invEngine.value = 'Freightliner'; invBarcode.value = '';
+      invStock.value = '0'; invReorder.value = '5'; invRate.value = '0'; invRemark.value = '';
+    }
+
+    function addStock() {
+      const partNumber = invPart.value.trim();
+      if (!partNumber) { alert('Select a part.'); return; }
+      const qty = prompt('Enter quantity to add:');
+      if (qty === null) return;
+      const addQty = parseInt(qty);
+      if (isNaN(addQty) || addQty <= 0) return;
+      const inv = getInventory();
+      const idx = inv.findIndex(p => p.partNumber === partNumber);
+      if (idx === -1) { alert('Part not found.'); return; }
+      inv[idx].stock += addQty;
+      invStock.value = inv[idx].stock;
+      setInventory(inv);
+      refreshAll();
+    }
+
+    function loadSelectedPart(e) {
+      const tr = e.target.closest('tr');
+      if (!tr) return;
+      const partNumber = tr.cells[0]?.textContent;
+      if (!partNumber) return;
+      const inv = getInventory();
+      const p = inv.find(p => p.partNumber === partNumber);
+      if (!p) return;
+      invPart.value = p.partNumber; invDesc.value = p.description; invEngine.value = p.engineType || 'Freightliner';
+      invBarcode.value = p.barcode || ''; invStock.value = p.stock; invReorder.value = p.reorderPoint;
+      invRate.value = p.rate; invRemark.value = p.remark || '';
+    }
+
+    // ---------- INVOICE ----------
+    function addInvoiceItem() {
+      const desc = invItemDesc.value.trim();
+      const part = invItemPart.value.trim();
+      const qty = parseFloat(invItemQty.value) || 1;
+      const hours = parseFloat(invItemHours.value) || 0;
+      const rate = parseFloat(invItemRate.value) || 0;
+      if (!desc) { alert('Description required.'); return; }
+      if (isNaN(qty) || isNaN(hours) || isNaN(rate)) { alert(_t('numericRequired')); return; }
+      const amount = (qty * rate) + (hours * rate);
+      invoiceItems.push({ desc, part, qty, hours, rate, amount });
+      renderInvoiceItems();
+      invItemDesc.value = ''; invItemPart.value = ''; invItemQty.value = '1'; invItemHours.value = '0'; invItemRate.value = '0';
+    }
+
+    function renderInvoiceItems() {
+      invItemBody.innerHTML = '';
+      invoiceItems.forEach(item => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${item.desc}</td><td>${item.part||''}</td><td>${item.qty}</td><td>${item.hours||0}</td><td>${item.rate}</td><td>${_formatCurrency(item.amount)}</td>`;
+        invItemBody.appendChild(tr);
+      });
+    }
+
+    function saveInvoice() {
+      const customer = invCustomer.value.trim();
+      if (!customer) { alert(_t('customerRequired')); return; }
+      const vin = invVin.value.trim().toUpperCase();
+      if (!_validVin(vin)) { alert(_t('vinRequired')); return; }
+      if (!invoiceItems.length) { alert(_t('itemsRequired')); return; }
+      const subtotal = invoiceItems.reduce((s,i) => s + i.amount, 0);
+      const taxRate = parseFloat(invTaxRate.value) || 7.30;
+      const tax = subtotal * (taxRate/100);
+      const total = subtotal + tax;
+      const paid = parseFloat(invPaid.value) || 0;
+      const balance = total - paid;
+
+      const inv = {
+        id: _genId(),
+        invoiceNo: invNo.value || _nextInvoiceNo(),
+        date: invDate.value || _today(),
+        customer,
+        truck: invTruck.value.trim(),
+        vin,
+        workOrderId: invWoId.value.trim(),
+        taxRate,
+        subtotal, tax, total, paid, balance,
+        items: invoiceItems.map(i => ({...i})),
+        createdBy: currentUser,
+        createdAt: new Date().toISOString()
+      };
+      const invoices = getInvoices();
+      invoices.push(inv);
+      setInvoices(invoices);
+      alert('Invoice saved.');
+      clearInvoiceForm();
+      refreshAll();
+    }
+
+    function clearInvoiceForm() {
+      invNo.value = _nextInvoiceNo();
+      invDate.value = _today();
+      invCustomer.value = ''; invTruck.value = ''; invVin.value = ''; invWoId.value = '';
+      invTaxRate.value = '7.30'; invPaid.value = '0';
+      invoiceItems = []; renderInvoiceItems(); activeInvoiceId = null;
+    }
+
+    function loadSelectedInvoice(e) {
+      const tr = e.target.closest('tr');
+      if (!tr) return;
+      const id = tr.cells[0]?.textContent;
+      if (!id) return;
+      const invoices = getInvoices();
+      const inv = invoices.find(i => i.id === id);
+      if (!inv) return;
+      activeInvoiceId = inv.id;
+      invNo.value = inv.invoiceNo || '';
+      invDate.value = inv.date || _today();
+      invCustomer.value = inv.customer || '';
+      invTruck.value = inv.truck || '';
+      invVin.value = inv.vin || '';
+      invWoId.value = inv.workOrderId || '';
+      invTaxRate.value = inv.taxRate || '7.30';
+      invPaid.value = inv.paid || '0';
+      invoiceItems = (inv.items || []).map(i => ({...i}));
+      renderInvoiceItems();
+    }
+
+    function loadFromWo() {
+      const woId = invWoId.value.trim();
+      if (!woId) { alert('Enter Work Order ID.'); return; }
+      const wos = getWorkorders();
+      const wo = wos.find(w => w.id === woId);
+      if (!wo) { alert('Work Order not found.'); return; }
+      invCustomer.value = wo.customer || '';
+      invTruck.value = wo.truck || '';
+      invVin.value = wo.vin || '';
+      if (wo.items && wo.items.length) {
+        invoiceItems = wo.items.map(i => ({ desc: i.desc, part: i.part, qty: i.qty, hours: i.hours, rate: i.rate, amount: i.amount }));
+        renderInvoiceItems();
+        alert('Loaded ' + invoiceItems.length + ' items.');
+      } else {
+        alert('Work Order has no items.');
+      }
+    }
+
+    // ---------- PRINT PDF (HTML preview) ----------
+    function printWoPdf() {
+      if (!woItems.length && !woCustomer.value.trim()) { alert('No items to print.'); return; }
+      const subtotal = woItems.reduce((s,i) => s + i.amount, 0);
+      const paid = parseFloat(woPaid.value) || 0;
+      const total = subtotal;
+      const balance = total - paid;
+      let html = `<html><head><style>body{font-family:sans-serif;padding:30px;background:#fff;color:#111}
+        .header{background:#1a1a2e;padding:15px;color:#fff;border-radius:8px;display:flex;justify-content:space-between}
+        table{width:100%;border-collapse:collapse;margin:15px 0}th{background:#2a2f3f;color:#fff;padding:8px}
+        td{padding:8px;border-bottom:1px solid #ddd}.summary{text-align:right;background:#f5f5f5;padding:15px;border-radius:8px}
+        .footer{margin-top:20px;text-align:center;font-size:12px;color:#666}
+      </style></head><body>
+      <div class="header"><div><strong>ANYTIME REPAIR</strong><br>7330 COUNTY RD 101, SHAKOPEE MN</div>
+        <div>Order: ${woOrderNo.value}<br>${woDate.value}</div></div>
+      <div><strong>Customer:</strong> ${woCustomer.value} ${woCompany.value?'('+woCompany.value+')':''}</div>
+      <div><strong>Truck:</strong> ${woTruck.value} | VIN: ${woVin.value}</div>
+      <table><thead><tr><th>Description</th><th>Part</th><th>Qty</th><th>Hours</th><th>Rate</th><th>Amount</th><th>Mechanic</th></tr></thead><tbody>`;
+      woItems.forEach(i => { html += `<tr><td>${i.desc}</td><td>${i.part||''}</td><td>${i.qty}</td><td>${i.hours||0}</td><td>${i.rate}</td><td>$${i.amount.toFixed(2)}</td><td>${i.mechanic||''}</td></tr>`; });
+      html += `</tbody></table>
+      <div class="summary"><div>Subtotal: $${subtotal.toFixed(2)}</div><div style="font-size:20px;font-weight:bold;">Total: $${total.toFixed(2)}</div>
+        <div>Paid: $${paid.toFixed(2)}</div><div style="font-size:18px;font-weight:bold;">Balance: $${balance.toFixed(2)}</div></div>
+      <div class="footer">${_t('thankYou')}<br>${_t('developed')} Eri Queen Enterprise · Eng.Temesghen Tsegay</div></body></html>`;
+      const win = window.open('', '_blank');
+      win.document.write(html);
+      win.document.close();
+    }
+
+    function printInvPdf() {
+      if (!invoiceItems.length && !invCustomer.value.trim()) { alert('No items to print.'); return; }
+      const subtotal = invoiceItems.reduce((s,i) => s + i.amount, 0);
+      const taxRate = parseFloat(invTaxRate.value) || 7.30;
+      const tax = subtotal * (taxRate/100);
+      const total = subtotal + tax;
+      const paid = parseFloat(invPaid.value) || 0;
+      const balance = total - paid;
+      let html = `<html><head><style>body{font-family:sans-serif;padding:30px;background:#fff;color:#111}
+        .header{background:#1a1a2e;padding:15px;color:#fff;border-radius:8px;display:flex;justify-content:space-between}
+        table{width:100%;border-collapse:collapse;margin:15px 0}th{background:#2a2f3f;color:#fff;padding:8px}
+        td{padding:8px;border-bottom:1px solid #ddd}.summary{text-align:right;background:#f5f5f5;padding:15px;border-radius:8px}
+        .footer{margin-top:20px;text-align:center;font-size:12px;color:#666}
+      </style></head><body>
+      <div class="header"><div><strong>ANYTIME REPAIR</strong><br>7330 COUNTY RD 101, SHAKOPEE MN</div>
+        <div>Invoice: ${invNo.value}<br>${invDate.value}</div></div>
+      <div><strong>Customer:</strong> ${invCustomer.value} | Truck: ${invTruck.value} | VIN: ${invVin.value}</div>
+      <table><thead><tr><th>Description</th><th>Part</th><th>Qty</th><th>Hours</th><th>Rate</th><th>Amount</th></tr></thead><tbody>`;
+      invoiceItems.forEach(i => { html += `<tr><td>${i.desc}</td><td>${i.part||''}</td><td>${i.qty}</td><td>${i.hours||0}</td><td>${i.rate}</td><td>$${i.amount.toFixed(2)}</td></tr>`; });
+      html += `</tbody></table>
+      <div class="summary"><div>Subtotal: $${subtotal.toFixed(2)}</div><div>Tax (${taxRate}%): $${tax.toFixed(2)}</div>
+        <div style="font-size:20px;font-weight:bold;">Total: $${total.toFixed(2)}</div>
+        <div>Paid: $${paid.toFixed(2)}</div><div style="font-size:18px;font-weight:bold;">Balance: $${balance.toFixed(2)}</div></div>
+      <div class="footer">${_t('thankYou')}<br>${_t('developed')} Eri Queen Enterprise · Eng.Temesghen Tsegay</div></body></html>`;
+      const win = window.open('', '_blank');
+      win.document.write(html);
+      win.document.close();
+    }
+
+    // ---------- SEARCH ----------
+    function searchWOs() {
+      const q = woSearch.value.toLowerCase();
+      const wos = getWorkorders();
+      woListBody.innerHTML = '';
+      wos.filter(w => (w.customer||'').toLowerCase().includes(q) || (w.orderNo||'').toLowerCase().includes(q) || (w.truck||'').toLowerCase().includes(q))
+        .forEach(wo => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `<td>${wo.id}</td><td>${wo.orderNo||''}</td><td>${wo.date||''}</td><td>${wo.customer||''}</td><td>${wo.truck||''}</td><td>${wo.vin||''}</td><td>${_formatCurrency(wo.total||0)}</td><td><span class="badge-status ${wo.status||'open'}">${wo.status||'open'}</span></td>`;
+          woListBody.appendChild(tr);
+        });
+    }
+
+    function searchInvoices() {
+      const q = invSearch.value.toLowerCase();
+      const invs = getInvoices();
+      invListBody.innerHTML = '';
+      invs.filter(i => (i.customer||'').toLowerCase().includes(q) || (i.invoiceNo||'').toLowerCase().includes(q) || (i.truck||'').toLowerCase().includes(q))
+        .forEach(inv => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `<td>${inv.id}</td><td>${inv.invoiceNo||''}</td><td>${inv.date||''}</td><td>${inv.customer||''}</td><td>${inv.truck||''}</td><td>${inv.vin||''}</td><td>${_formatCurrency(inv.total||0)}</td>`;
+          invListBody.appendChild(tr);
+        });
+    }
+
+    // ---------- TAB SWITCH ----------
+    function switchTab(tabId) {
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.getElementById('panel-'+tabId).classList.add('active');
+      document.querySelector(`.tab[data-tab="${tabId}"]`).classList.add('active');
+      if (tabId === 'dashboard') { drawChart(); refreshAll(); }
+    }
+
+    // ---------- LOGOUT ----------
+    function logout() {
+      if (confirm('Logout?')) {
+        localStorage.removeItem('session');
+        location.reload();
+      }
+    }
+
+    // ---------- INIT ----------
+    function init() {
+      // set date
+      woDate.value = _today();
+      invDate.value = _today();
+      woOrderNo.value = _nextOrderNo();
+      invNo.value = _nextInvoiceNo();
+
+      // load data
+      refreshAll();
+
+      // events
+      document.querySelectorAll('.tab').forEach(btn => {
+        btn.addEventListener('click', function() { switchTab(this.dataset.tab); });
+      });
+
+      // WO
+      document.getElementById('addWoItem').addEventListener('click', addWoItem);
+      document.getElementById('saveWo').addEventListener('click', saveWorkorder);
+      document.getElementById('updateWo').addEventListener('click', updateWorkorder);
+      document.getElementById('deleteWo').addEventListener('click', deleteWorkorder);
+      document.getElementById('clearWo').addEventListener('click', clearWoForm);
+      document.getElementById('printWoPdf').addEventListener('click', printWoPdf);
+      document.getElementById('woSearchBtn').addEventListener('click', searchWOs);
+      document.getElementById('woClearSearch').addEventListener('click', function(){ woSearch.value=''; searchWOs(); });
+      woSearch.addEventListener('keyup', e => { if(e.key==='Enter') searchWOs(); });
+      woListBody.addEventListener('click', loadSelectedWo);
+
+      // Inventory
+      document.getElementById('savePart').addEventListener('click', savePart);
+      document.getElementById('updatePart').addEventListener('click', updatePart);
+      document.getElementById('deletePart').addEventListener('click', deletePart);
+      document.getElementById('clearInv').addEventListener('click', clearInvForm);
+      document.getElementById('addStockBtn').addEventListener('click', addStock);
+      document.getElementById('lowStockBtn').addEventListener('click', function() {
+        const inv = getInventory();
+        const low = inv.filter(p => p.stock <= p.reorderPoint);
+        if (!low.length) { alert('All stock levels healthy!'); return; }
+        alert('Low stock items:\n' + low.map(p => p.partNumber + ' (stock: '+p.stock+')').join('\n'));
+      });
+      invBody.addEventListener('click', loadSelectedPart);
+
+      // Invoices
+      document.getElementById('addInvItem').addEventListener('click', addInvoiceItem);
+      document.getElementById('saveInvoice').addEventListener('click', saveInvoice);
+      document.getElementById('clearInvForm').addEventListener('click', clearInvoiceForm);
+      document.getElementById('printInvPdf').addEventListener('click', printInvPdf);
+      document.getElementById('loadFromWo').addEventListener('click', loadFromWo);
+      document.getElementById('invSearchBtn').addEventListener('click', searchInvoices);
+      document.getElementById('invClearSearch').addEventListener('click', function(){ invSearch.value=''; searchInvoices(); });
+      invSearch.addEventListener('keyup', e => { if(e.key==='Enter') searchInvoices(); });
+      invListBody.addEventListener('click', loadSelectedInvoice);
+
+      // language
+      document.getElementById('langToggle').addEventListener('click', function() {
+        currentLang = currentLang === 'en' ? 'es' : 'en';
+        this.textContent = currentLang === 'en' ? '🇪🇸 Español' : '🇬🇧 English';
+        document.querySelectorAll('.tab').forEach(t => {
+          const key = t.dataset.tab;
+          t.textContent = _t(key);
+        });
+        document.querySelectorAll('[data-lang]').forEach(el => {
+          el.textContent = _t(el.dataset.lang);
+        });
+        refreshAll();
+      });
+
+      // logout
+      document.getElementById('logoutBtn').addEventListener('click', logout);
+
+      // Vin normalization
+      woVin.addEventListener('input', function() { this.value = this.value.toUpperCase().replace(/\s/g,'').slice(0,6); });
+      invVin.addEventListener('input', function() { this.value = this.value.toUpperCase().replace(/\s/g,'').slice(0,6); });
+
+      // Init Firebase
+      initFirebase();
+
+      // On part select set rate
+      woItemPart.addEventListener('change', function() {
+        const part = this.value.trim();
+        const inv = getInventory();
+        const p = inv.find(i => i.partNumber === part);
+        if (p) { woItemRate.value = p.rate; }
+      });
+      invItemPart.addEventListener('change', function() {
+        const part = this.value.trim();
+        const inv = getInventory();
+        const p = inv.find(i => i.partNumber === part);
+        if (p) { invItemRate.value = p.rate; }
+      });
+
+      // Dashboard stats update
+      refreshAll();
+      setInterval(() => { refreshAll(); }, 30000);
+    }
+
+    document.addEventListener('DOMContentLoaded', init);
+  })();
+</script>
+</body>
+</html>
